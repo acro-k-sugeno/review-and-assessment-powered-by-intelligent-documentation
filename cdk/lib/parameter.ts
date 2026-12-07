@@ -34,9 +34,9 @@ export const parameters = {
   // 注意: モデルIDのプレフィックス（us., eu., apac.など）はbedrockRegionに対応している必要があります
   // 詳細: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
   // ---------------------------------------------------
-  // IBTDX: まずは低コストな Haiku で文書処理・画像レビューを検証する。
-  documentProcessingModelId: "global.anthropic.claude-haiku-4-5-20251001-v1:0",
-  imageReviewModelId: "global.anthropic.claude-haiku-4-5-20251001-v1:0",
+  // IBRAP: 文書処理・画像レビューの既定モデルに Haiku 5.5 を使用する。
+  documentProcessingModelId: "global.anthropic.claude-haiku-5-5",
+  imageReviewModelId: "global.anthropic.claude-haiku-5-5",
   // documentProcessingModelId: "global.anthropic.claude-sonnet-4-6", // Claude Sonnet 4.6 (Global)
   // documentProcessingModelId: "us.anthropic.claude-sonnet-4-6", // Claude Sonnet 4.6 (US)
   // documentProcessingModelId: "eu.anthropic.claude-sonnet-4-6", // Claude Sonnet 4.6 (EU)

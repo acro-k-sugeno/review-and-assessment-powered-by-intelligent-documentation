@@ -1,3 +1,4 @@
+import { getBedrockResponseText } from "../../../../../utils/bedrock-response";
 import {
   BedrockRuntimeClient,
   ConverseCommand,
@@ -100,7 +101,7 @@ Review criteria: ${description}`;
     })
   );
 
-  const llmResponse = response.output?.message?.content?.[0]?.text || "";
+  const llmResponse = getBedrockResponseText(response.output?.message?.content);
 
   // Check for exact NO_AMBIGUOUS response
   if (llmResponse.trim() === "NO_AMBIGUOUS") {

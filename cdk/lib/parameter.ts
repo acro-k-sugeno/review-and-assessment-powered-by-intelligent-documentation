@@ -25,6 +25,10 @@ export const parameters = {
   // Amazon Bedrockを利用するリージョンを指定します
   // ---------------------------------------------------
   bedrockRegion: "ap-northeast-1", // Bedrock APIの呼び出し先：東京
+  // Claude 5.5 examples (requires model access in bedrockRegion):
+  // documentProcessingModelId: "global.anthropic.claude-haiku-5-5",
+  // imageReviewModelId: "global.anthropic.claude-haiku-5-5",
+  // Sonnet / Opus: global.anthropic.claude-sonnet-5-5 / global.anthropic.claude-opus-5-5
   // AI モデル設定
   // デフォルトモデル以外を使用したい場合に設定します
   // 注意: モデルIDのプレフィックス（us., eu., apac.など）はbedrockRegionに対応している必要があります

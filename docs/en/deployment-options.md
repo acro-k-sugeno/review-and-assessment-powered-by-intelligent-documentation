@@ -173,3 +173,42 @@ This is expected behavior, not a bug. Per the AWS documentation:
 These ENIs are created and deleted by the AgentCore service-linked role `AWSServiceRoleForBedrockAgentCoreNetwork` ([docs](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/service-linked-roles.html)), so you **cannot** detach or delete them yourself. Re-running `cdk destroy` will keep failing for the same reason. **Wait up to about 8 hours, then re-run** `cdk destroy --all`.
 
 If you want to avoid this wait entirely, switch to PUBLIC mode by setting `agentCoreNetworkMode: "PUBLIC"` in `cdk/lib/parameter.ts` and redeploying before destroying.
+
+### Claude 5.5 models (fork)
+
+Haiku 5.5, Sonnet 5.5 and Opus 5.5 are included in the per-item model selector.
+The processing defaults remain unchanged. To use 5.5 for checklist extraction,
+ambiguity detection and reviews without a per-item override, set both defaults:
+
+```typescript
+export const parameters = {
+  bedrockRegion: "ap-northeast-1",
+  documentProcessingModelId: "global.anthropic.claude-haiku-5-5",
+  imageReviewModelId: "global.anthropic.claude-haiku-5-5",
+};
+```
+
+Replace `haiku` with `sonnet` or `opus` as needed. If you provide a custom
+`availableModels`, add the corresponding IDs there too. Existing per-item model
+assignments take priority over these defaults. Redeploy to apply changes.
+Model access and inference profile availability must be enabled in the source
+Region; a registry entry alone does not grant AWS access. Global profiles may
+route outside Japan. Use a supported geographic profile if residency requires it.
+
+5.5 requests omit sampling parameters, allow 16,384 output tokens (including
+adaptive thinking), and use native streaming internally to preserve signature-only
+reasoning with the locked Strands SDK. The HTTP review result remains unchanged.
+Cache boundaries are fixed across tool calls. Conversation history is preserved; context overflow fails instead of rewriting
+signed earlier turns. PDF document blocks, citations and prompt caching are enabled.
+
+Displayed cost is an estimate using base uncached token rates. It excludes cache
+charges/discounts, geographic/service-tier premiums and retries. Haiku 5.5's
+100,000-token pricing threshold is evaluated per model call, including cached
+prompt tokens. Compare actual charges in AWS billing. Daily feedback summaries
+retain their separately configured Sonnet 4.6 default.
+
+References: [AWS Haiku 5.5](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html),
+[AWS Sonnet 5.5](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html),
+[AWS Opus 5.5](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-5.html),
+[Migration](https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide),
+[Token pricing](https://platform.claude.com/docs/en/about-claude/pricing).

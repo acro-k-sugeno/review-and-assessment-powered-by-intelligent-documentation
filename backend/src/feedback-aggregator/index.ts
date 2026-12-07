@@ -1,3 +1,4 @@
+import { getBedrockResponseText } from "../utils/bedrock-response";
 /**
  * FEEDBACK AGGREGATOR - EXPERIMENTAL BETA FEATURE
  *
@@ -467,7 +468,7 @@ Respond in the same language as the checklist description.`;
     );
 
     const responseBody = JSON.parse(new TextDecoder().decode(response.body));
-    return responseBody.content[0].text;
+    return getBedrockResponseText(responseBody.content);
   } catch (error: any) {
     // AWS SDK already retried
     console.error(

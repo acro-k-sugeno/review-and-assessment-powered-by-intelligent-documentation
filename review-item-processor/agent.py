@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import boto3
 from strands import Agent
+from strands.agent.conversation_manager import NullConversationManager
 from strands.models import BedrockModel
 from strands.models.model import CacheConfig
 from strands.tools.mcp import MCPClient
@@ -42,8 +43,16 @@ class ReviewMetaTracker:
             f"Token usage from metrics: input={input_tokens}, output={output_tokens}, total={total_tokens}"
         )
 
-        input_cost = (input_tokens / 1000) * self.model.input_per_1k
-        output_cost = (output_tokens / 1000) * self.model.output_per_1k
+        # Apply Haiku's pricing threshold per model call, not to the sum of
+        # the entire tool loop (which may contain many small prompts).
+        calls = [
+            cycle.usage
+            for invocation in getattr(metrics, "agent_invocations", [])
+            for cycle in invocation.cycles
+        ] or [usage]
+        costs = [self.model.estimate_cost(call) for call in calls]
+        input_cost = sum(cost[0] for cost in costs)
+        output_cost = sum(cost[1] for cost in costs)
         total_cost = input_cost + output_cost
 
         return {
@@ -394,6 +403,48 @@ def list_tools_sync(client: MCPClient) -> List[Dict[str, Any]]:
         return []
 
 
+def _build_bedrock_config(model_id: str, temperature: float) -> Dict[str, Any]:
+    """Build requests without sampling fields rejected by Claude 5.5."""
+    model = ModelConfig.create(model_id)
+    config: Dict[str, Any] = {
+        "model_id": model_id,
+        "region_name": BEDROCK_REGION,
+        # Use native streaming internally for 5.5. Strands 1.52's synthetic
+        # non-streaming adapter assumes reasoningText.text exists; 5.5 can
+        # return only a reasoning signature. The app still returns one result.
+        "streaming": model.requires_preserved_thinking,
+    }
+    if model.supports_sampling:
+        config["temperature"] = temperature
+    else:
+        # Leave room for adaptive thinking as well as the final review JSON.
+        config["max_tokens"] = 16384
+    if model.supports_caching:
+        if model.requires_preserved_thinking:
+            # Auto caching relocates cache points after tool calls, changing
+            # the signed prefix. Place a fixed input boundary instead.
+            config["cache_tools"] = "default"
+        else:
+            _apply_cache_config(config)
+    return config
+
+
+def _cache_review_input(content: Any, model_id: str) -> Any:
+    model = ModelConfig.create(model_id)
+    if model.supports_caching and model.requires_preserved_thinking:
+        blocks = [{"text": content}] if isinstance(content, str) else list(content)
+        return [*blocks, {"cachePoint": {"type": "default"}}]
+    return content
+
+
+def _conversation_config(model_id: str) -> Dict[str, Any]:
+    # 5.5 signatures bind earlier turns. Do not truncate or rewrite history
+    # during context-overflow recovery; propagate the error instead.
+    if ModelConfig.create(model_id).requires_preserved_thinking:
+        return {"conversation_manager": NullConversationManager()}
+    return {}
+
+
 # Agent execution functions
 def _run_agent_with_file_read_tool(
     prompt: str,
@@ -425,30 +476,14 @@ def _run_agent_with_file_read_tool(
     # Create Strands agent
     logger.debug(f"Creating Strands agent with model: {model_id}")
 
-    # Check if model supports caching
-    model = ModelConfig.create(model_id)
-    model_supports_cache = model.supports_caching
-    logger.debug(f"Model {model_id} caching support: {model_supports_cache}")
-
-    # Configure BedrockModel with conditional caching
-    bedrock_config = {
-        "model_id": model_id,
-        "region_name": BEDROCK_REGION,
-        "temperature": temperature,
-        "streaming": False,  # Always disable streaming since this app doesn't use streaming
-    }
-
-    if model_supports_cache:
-        _apply_cache_config(bedrock_config)
-        logger.debug("Caching enabled (auto strategy)")
-    else:
-        logger.debug("Caching disabled - model does not support prompt caching")
+    bedrock_config = _build_bedrock_config(model_id, temperature)
 
     agent = Agent(
         model=BedrockModel(**bedrock_config),
         tools=tools,
         system_prompt=system_prompt,
         hooks=[history_collector],
+        **_conversation_config(model_id),
     )
 
     # Add file references to the prompt
@@ -460,7 +495,7 @@ def _run_agent_with_file_read_tool(
 
     # Run agent synchronously
     logger.debug("Executing agent completion")
-    response = agent(full_prompt)
+    response = agent(_cache_review_input(full_prompt, model_id))
     logger.debug("Agent response received")
 
     result = _agent_message_to_dict_legacy(response.message, response)
@@ -543,26 +578,18 @@ def _run_agent_with_document_block(
 
     content.append({"text": prompt})
 
-    # Configure model
-    bedrock_config = {
-        "model_id": model_id,
-        "region_name": BEDROCK_REGION,
-        "temperature": temperature,
-        "streaming": False,
-    }
-
-    if model.supports_caching:
-        _apply_cache_config(bedrock_config)
+    bedrock_config = _build_bedrock_config(model_id, temperature)
 
     agent = Agent(
         model=BedrockModel(**bedrock_config),
         tools=custom_tools,
         system_prompt=system_prompt,
         hooks=[history_collector],
+        **_conversation_config(model_id),
     )
 
     logger.debug("Executing agent with document block")
-    response = agent(content)
+    response = agent(_cache_review_input(content, model_id))
 
     result = _agent_message_to_dict(
         response.message, response, use_citations=model.supports_citation

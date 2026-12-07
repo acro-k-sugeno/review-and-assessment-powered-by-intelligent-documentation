@@ -8,7 +8,7 @@ This module centralizes all model-specific settings including:
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 import logging
 
@@ -27,6 +27,31 @@ class ModelConfig:
     supports_citation: bool
     supports_caching: bool
     notes: Optional[str] = None
+    supports_sampling: bool = True
+    requires_preserved_thinking: bool = False
+    long_context_threshold: Optional[int] = None
+    long_context_input_per_1k: Optional[float] = None
+    long_context_output_per_1k: Optional[float] = None
+
+    def estimate_cost(self, usage: dict) -> tuple[float, float]:
+        """Estimate uncached token cost for one model call (USD).
+
+        Haiku 5.5's long-context rate applies to the whole call, not just
+        the tokens above the threshold. Cache tokens count toward that tier.
+        This is a token-rate estimate, not a reconciliation of the AWS bill.
+        """
+        input_tokens = usage.get("inputTokens", 0)
+        output_tokens = usage.get("outputTokens", 0)
+        prompt_tokens = (
+            input_tokens
+            + usage.get("cacheReadInputTokens", 0)
+            + usage.get("cacheWriteInputTokens", 0)
+        )
+        input_rate, output_rate = self.input_per_1k, self.output_per_1k
+        if self.long_context_threshold and prompt_tokens > self.long_context_threshold:
+            input_rate = self.long_context_input_per_1k
+            output_rate = self.long_context_output_per_1k
+        return input_tokens / 1000 * input_rate, output_tokens / 1000 * output_rate
     
     @property
     def base_model_id(self) -> str:
@@ -56,7 +81,7 @@ class ModelConfig:
         if "." in model_id:
             base_model_id = model_id.split(".", 1)[-1]
             if base_model_id in _MODEL_REGISTRY:
-                return _MODEL_REGISTRY[base_model_id]
+                return replace(_MODEL_REGISTRY[base_model_id], model_id=model_id)
         
         # Fallback
         logger.warning(f"Model config not found for {model_id}, using defaults")
@@ -67,7 +92,46 @@ class ModelConfig:
 # Model Registry
 # ========================================
 
+# Global Standard inference base token rates (USD / 1K tokens), checked 2026-12-07.
+# https://platform.claude.com/docs/en/about-claude/pricing
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
 _MODEL_REGISTRY = {
+    "anthropic.claude-haiku-5-5": ModelConfig(
+        model_id="anthropic.claude-haiku-5-5",
+        display_name="Claude Haiku 5.5",
+        input_per_1k=0.0001,
+        output_per_1k=0.0005,
+        supports_document_block=True,
+        supports_citation=True,
+        supports_caching=True,
+        supports_sampling=False,
+        requires_preserved_thinking=True,
+        long_context_threshold=100000,
+        long_context_input_per_1k=0.0005,
+        long_context_output_per_1k=0.0025,
+    ),
+    "anthropic.claude-sonnet-5-5": ModelConfig(
+        model_id="anthropic.claude-sonnet-5-5",
+        display_name="Claude Sonnet 5.5",
+        input_per_1k=0.002,
+        output_per_1k=0.01,
+        supports_document_block=True,
+        supports_citation=True,
+        supports_caching=True,
+        supports_sampling=False,
+        requires_preserved_thinking=True,
+    ),
+    "anthropic.claude-opus-5-5": ModelConfig(
+        model_id="anthropic.claude-opus-5-5",
+        display_name="Claude Opus 5.5",
+        input_per_1k=0.004,
+        output_per_1k=0.02,
+        supports_document_block=True,
+        supports_citation=True,
+        supports_caching=True,
+        supports_sampling=False,
+        requires_preserved_thinking=True,
+    ),
     # Claude 3.7 Sonnet
     "us.anthropic.claude-3-7-sonnet-20250219-v1:0": ModelConfig(
         model_id="us.anthropic.claude-3-7-sonnet-20250219-v1:0",

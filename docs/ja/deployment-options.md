@@ -176,3 +176,37 @@ VPC モードで実行している場合、審査エージェントは Amazon Be
 これらの ENI は AgentCore のサービスリンクロール `AWSServiceRoleForBedrockAgentCoreNetwork`（[ドキュメント](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/service-linked-roles.html)）によって作成・削除されるため、**自分でデタッチや削除はできません**。また `cdk destroy` を再実行しても同じ理由で失敗し続けます。**最大 8 時間程度待ってから、**`cdk destroy --all` を再実行してください。
 
 この待機を回避したい場合は、`cdk/lib/parameter.ts` で `agentCoreNetworkMode: "PUBLIC"` に設定し、destroy 前に再デプロイしてください。
+
+### Claude 5.5モデル（fork独自対応）
+
+Haiku 5.5／Sonnet 5.5／Opus 5.5を項目別のモデル選択候補に追加しています。
+既定モデルは従来どおりです。チェックリスト抽出・曖昧さ検出と、項目別指定のない
+文書・画像レビューを5.5へ切り替える場合は、次のように両方を指定して再デプロイします。
+
+```typescript
+export const parameters = {
+  bedrockRegion: "ap-northeast-1",
+  documentProcessingModelId: "global.anthropic.claude-haiku-5-5",
+  imageReviewModelId: "global.anthropic.claude-haiku-5-5",
+};
+```
+
+Sonnet／OpusはIDの `haiku` を `sonnet`／`opus` に置き換えます。
+`availableModels` を独自指定している場合は、そこにも5.5のIDを追加してください。
+既存項目の個別モデル指定がある場合は、その指定が優先されます。
+AWS側のモデル利用許可と呼出元リージョンでの推論プロファイル提供状況は別途必要です。
+Global推論は国外にルーティングされる可能性があります。国内限定要件がある場合は
+対象モデル・リージョンで利用できる地理的プロファイルを選んでください。
+
+5.5ではサンプリングパラメータを送らず、thinking込みの出力上限を16,384トークンとします。
+固定済みStrands SDKで本文なしのthinking署名も保持できるよう、内部ではストリーミングを
+使用しますが、HTTPのレビュー結果は従来どおり一括返却します。
+ツール往復でもキャッシュ位置を固定します。署名された履歴の書き換えを避けるため、コンテキスト超過時は履歴を削らずエラーにします。
+PDF直接入力・引用・プロンプトキャッシュに対応しています。
+
+画面上の費用はキャッシュを除く基本トークン単価の概算です。
+キャッシュ料金・割引、地域／サービス階層差、再試行分は含まれません。
+Haiku 5.5の10万入力トークン超の単価は、キャッシュ入力も含めて呼出し単位で判定します。
+実際の請求額はAWSで確認してください。日次フィードバック要約は別設定のSonnet 4.6を維持します。
+
+仕様・料金の参照先は[英語版の同節](../en/deployment-options.md#claude-55-models-fork)を参照してください。

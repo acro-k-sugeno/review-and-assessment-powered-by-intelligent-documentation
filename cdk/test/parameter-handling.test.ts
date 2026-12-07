@@ -1,4 +1,5 @@
 import * as cdk from "aws-cdk-lib";
+import { parameters as userParameters } from "../lib/parameter";
 import { resolveParameters } from "../lib/parameter-schema";
 
 describe("Parameter Handling Tests", () => {
@@ -51,7 +52,7 @@ describe("Parameter Handling Tests", () => {
 
       // WHEN - context parameters are extracted directly
       const selfSignUpEnabled = app.node.tryGetContext(
-        "rapid.cognitoSelfSignUpEnabled"
+        "rapid.cognitoSelfSignUpEnabled",
       );
 
       // THEN - value should come from context
@@ -73,4 +74,33 @@ describe("Parameter Handling Tests", () => {
       expect(parameters.allowedIpV4AddressRanges).toEqual(["10.0.0.0/8"]);
     });
   });
+});
+
+describe("Claude 5.5 configuration", () => {
+  test("offers all three models without changing processing defaults", () => {
+    const parameters = resolveParameters({});
+    expect(parameters.documentProcessingModelId).toBe(
+      userParameters.documentProcessingModelId,
+    );
+    expect(parameters.imageReviewModelId).toBe(
+      userParameters.imageReviewModelId,
+    );
+    for (const family of ["haiku", "sonnet", "opus"]) {
+      expect(parameters.availableModels.map((m) => m.modelId)).toContain(
+        `global.anthropic.claude-${family}-5-5`,
+      );
+    }
+  });
+  test.each(["haiku", "sonnet", "opus"])(
+    "accepts %s 5.5 as both processing defaults",
+    (family) => {
+      const modelId = `global.anthropic.claude-${family}-5-5`;
+      const parameters = resolveParameters({
+        documentProcessingModelId: modelId,
+        imageReviewModelId: modelId,
+      });
+      expect(parameters.documentProcessingModelId).toBe(modelId);
+      expect(parameters.imageReviewModelId).toBe(modelId);
+    },
+  );
 });

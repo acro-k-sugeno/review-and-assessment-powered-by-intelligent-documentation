@@ -1,0 +1,16 @@
+# Dependencies and build output are created inside the Linux image.
+node_modules
+**/node_modules
+dist
+coverage
+prisma/client
+
+# Local environment and tooling files are not build inputs.
+.git
+.local
+.vscode
+.env
+.env.*
+**/.env
+**/.env.*
+*.log

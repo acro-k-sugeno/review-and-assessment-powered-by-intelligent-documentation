@@ -1,4 +1,4 @@
-FROM --platform=linux/arm64 public.ecr.aws/docker/library/node:22
+FROM public.ecr.aws/docker/library/node:22
 # Lambda Web Adapter を追加
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.0 /lambda-adapter /opt/extensions/lambda-adapter
 
@@ -11,8 +11,10 @@ WORKDIR /var/task
 COPY package*.json ./
 COPY prisma ./prisma
 
-RUN npm ci --omit=dev && npm run prisma:generate
-COPY . .
+# Build tools and the runtime migration CLI are declared as devDependencies.
+RUN npm ci --include=dev && npm run prisma:generate
+COPY tsconfig.json ./
+COPY src ./src
 RUN npm run build
 
 # Constraints for uv/uvx dependency resolution of MCP servers (caps mcp<2;

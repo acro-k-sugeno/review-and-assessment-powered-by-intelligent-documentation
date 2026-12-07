@@ -24,12 +24,15 @@ export const parameters = {
   // Bedrock設定
   // Amazon Bedrockを利用するリージョンを指定します
   // ---------------------------------------------------
-  // bedrockRegion: "us-east-1", // Bedrockを利用するリージョン（デフォルト：us-west-2）
+  bedrockRegion: "ap-northeast-1", // Bedrock APIの呼び出し先：東京
   // AI モデル設定
   // デフォルトモデル以外を使用したい場合に設定します
   // 注意: モデルIDのプレフィックス（us., eu., apac.など）はbedrockRegionに対応している必要があります
   // 詳細: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
   // ---------------------------------------------------
+  // IBTDX: まずは低コストな Haiku で文書処理・画像レビューを検証する。
+  documentProcessingModelId: "global.anthropic.claude-haiku-4-5-20251001-v1:0",
+  imageReviewModelId: "global.anthropic.claude-haiku-4-5-20251001-v1:0",
   // documentProcessingModelId: "global.anthropic.claude-sonnet-4-6", // Claude Sonnet 4.6 (Global)
   // documentProcessingModelId: "us.anthropic.claude-sonnet-4-6", // Claude Sonnet 4.6 (US)
   // documentProcessingModelId: "eu.anthropic.claude-sonnet-4-6", // Claude Sonnet 4.6 (EU)

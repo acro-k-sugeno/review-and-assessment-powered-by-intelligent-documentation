@@ -59,7 +59,11 @@ export class Database extends Construct {
     // Aurora MySQL Serverless v2 クラスターの作成
     this.cluster = new rds.DatabaseCluster(this, "Database", {
       engine: rds.DatabaseClusterEngine.auroraMysql({
-        version: rds.AuroraMysqlEngineVersion.VER_3_08_1,
+        // CDK 2.260.0 has no built-in constant for Aurora MySQL 3.10.6.
+        version: rds.AuroraMysqlEngineVersion.of(
+          "8.0.mysql_aurora.3.10.6",
+          "8.0",
+        ),
       }),
       vpc: props.vpc,
       vpcSubnets: props.subnetSelection ?? {
@@ -67,7 +71,11 @@ export class Database extends Construct {
       },
       securityGroups: [this.securityGroup],
       defaultDatabaseName: databaseName,
-      serverlessV2MinCapacity: props.minCapacity || 0.5, // 最小容量 (ACU)
+      // Auto-pause requires a minimum capacity of zero ACUs.
+      serverlessV2MinCapacity: props.autoPause ? 0 : (props.minCapacity ?? 0.5),
+      serverlessV2AutoPauseDuration: props.autoPause
+        ? Duration.seconds(props.autoPauseSeconds ?? 300)
+        : undefined,
       serverlessV2MaxCapacity: props.maxCapacity || 1, // 最大容量 (ACU)
       writer: rds.ClusterInstance.serverlessV2("writer", {
         autoMinorVersionUpgrade: true,

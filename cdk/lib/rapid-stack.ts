@@ -12,7 +12,6 @@ import { Api } from "./constructs/api";
 import { Auth } from "./constructs/auth";
 import { Frontend } from "./constructs/frontend";
 import { FrontendApi } from "./constructs/frontend-api";
-import { RegionalWaf } from "./constructs/regional-waf";
 import { PrismaMigration } from "./constructs/prisma-migration";
 import { S3TempStorage } from "./constructs/s3-temp-storage";
 import { VpcEndpoints } from "./constructs/vpc-endpoints";
@@ -150,10 +149,10 @@ export class RapidStack extends cdk.Stack {
     const database = new Database(this, "Database", {
       vpc,
       databaseName: "rapid",
-      minCapacity: 0.5,
+      minCapacity: 0, // 開発環境：未使用時の自動停止を有効化
       maxCapacity: 1,
       autoPause: true,
-      autoPauseSeconds: 300,
+      autoPauseSeconds: 1800, // 接続がない状態が30分続いたら自動停止
       subnetSelection: lambdaSubnetSelection,
     });
 
@@ -263,6 +262,7 @@ export class RapidStack extends cdk.Stack {
         databaseConnection: database.connection,
         bedrockRegion: props.parameters.bedrockRegion,
         aggregationDays: 7,
+        summaryModelId: props.parameters.documentProcessingModelId,
         scheduleExpression:
           props.parameters.feedbackAggregatorScheduleExpression,
         subnetSelection: lambdaSubnetSelection,
@@ -343,12 +343,7 @@ export class RapidStack extends cdk.Stack {
         basePath: frontendApi.getBasePath(),
       });
 
-      // Regional WAF on the frontend + backend API stages (defense-in-depth).
-      new RegionalWaf(this, "RegionalWaf", {
-        allowedIpV4AddressRanges: props.parameters.allowedIpV4AddressRanges,
-        allowedIpV6AddressRanges: props.parameters.allowedIpV6AddressRanges,
-        stages: [frontendApi.getStage(), api.api.deploymentStage],
-      });
+      // Temporary development deployment: do not create the regional WAF.
     }
 
     // バージョン（最新のGitタグを取得）

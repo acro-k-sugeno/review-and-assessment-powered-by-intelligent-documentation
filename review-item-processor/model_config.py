@@ -306,6 +306,17 @@ _MODEL_REGISTRY = {
         supports_caching=True,
     ),
     
+    # Claude Haiku 4.5 (also used by cross-region inference profiles)
+    "anthropic.claude-haiku-4-5-20251001-v1:0": ModelConfig(
+        model_id="anthropic.claude-haiku-4-5-20251001-v1:0",
+        display_name="Claude Haiku 4.5",
+        input_per_1k=0.001,
+        output_per_1k=0.005,
+        supports_document_block=True,
+        supports_citation=True,
+        supports_caching=True,
+    ),
+
     # Claude 3.5 Haiku
     "anthropic.claude-3-5-haiku-20241022-v1:0": ModelConfig(
         model_id="anthropic.claude-3-5-haiku-20241022-v1:0",

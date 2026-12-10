@@ -19,6 +19,7 @@ export type PrismaCheckList = {
   feedbackSummaryUpdatedAt?: Date | null;
   ambiguityReview?: any | null;
   documentId?: string | null;
+  referencePage?: number | null;
 };
 
 export enum CHECK_LIST_STATUS {
@@ -82,6 +83,7 @@ export interface ChecklistDocumentEntity {
 }
 
 export interface CheckListItemEntity {
+  referencePage?: number;
   id: string;
   parentId?: string;
   setId: string;
@@ -201,6 +203,7 @@ export const CheckListItemDomain = {
       id: prismaItem.id,
       setId: prismaItem.checkListSetId,
       name: prismaItem.name,
+      referencePage: prismaItem.referencePage ?? undefined,
       description: prismaItem.description ?? undefined,
       parentId: prismaItem.parentId ?? undefined,
       toolConfigurationId: prismaItem.toolConfigurationId ?? undefined,
@@ -229,6 +232,7 @@ export const CheckListItemDomain = {
       checkListSetId: item.setId,
       parentId: item.parentId ?? null,
       documentId: null,
+      referencePage: item.referencePage ?? null,
       toolConfigurationId: item.toolConfigurationId ?? null,
       modelId: item.modelId ?? null,
       feedbackSummary: item.feedbackSummary ?? null,
@@ -266,6 +270,7 @@ export const CheckListItemDomain = {
         const detectedAt = detectedAtRaw ? new Date(detectedAtRaw) : new Date();
         return { suggestions, detectedAt } as AmbiguityDetectionResult;
       })(),
+      referencePage: prismaItem.referencePage ?? undefined,
       hasChildren,
       toolConfiguration: prismaItem.toolConfiguration || undefined,
     };

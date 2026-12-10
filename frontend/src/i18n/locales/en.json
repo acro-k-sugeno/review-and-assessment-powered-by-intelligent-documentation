@@ -178,7 +178,15 @@
     "resolveAmbiguityAfterUpdate": "Resolve suggestion after update",
     "itemDeleteError": "Failed to delete \"{{name}}\".",
     "addChildItem": "Add child item",
-    "childItemsLoadError": "Failed to load child items."
+    "childItemsLoadError": "Failed to load child items.",
+    "export": "Export",
+    "import": "Import",
+    "exportError": "Failed to export checklist",
+    "importError": "Failed to import checklist",
+    "importSuccess": "Checklist imported",
+    "importing": "Importing...",
+    "selectExcelFile": "Select an Excel file (.xlsx)",
+    "importDescription": "Create a new revision from Excel while preserving the original checklist."
   },
   "review": {
     "title": "Review Jobs",

@@ -16,6 +16,11 @@ import {
 import { PaginatedResponse } from "../../../common/types";
 
 export interface CheckRepository {
+  storeImportedCheckListSet(params: {
+    checkListSet: CheckListSetEntity;
+    ownerUserId: string;
+    items: CheckListItemEntity[];
+  }): Promise<void>;
   storeCheckListSet(params: {
     checkListSet: CheckListSetEntity;
     ownerUserId: string;
@@ -404,6 +409,7 @@ export const makePrismaCheckRepository = async (
         ambiguityReview: true,
         toolConfigurationId: true,
         modelId: true,
+        referencePage: true,
         feedbackSummary: true,
         feedbackSummaryUpdatedAt: true,
         toolConfiguration: {
@@ -585,6 +591,7 @@ export const makePrismaCheckRepository = async (
           description: item.description,
           parentId: item.parentId,
           checkListSetId: item.setId,
+          referencePage: item.referencePage,
         })),
       });
     } catch (error) {
@@ -749,6 +756,58 @@ export const makePrismaCheckRepository = async (
   };
 
   return {
+    storeImportedCheckListSet: async ({
+      checkListSet: set,
+      ownerUserId,
+      items,
+    }) => {
+      await client.$transaction(
+        async (tx) => {
+          await tx.checkListSet.create({
+            data: {
+              id: set.id,
+              name: set.name,
+              description: set.description,
+              userId: ownerUserId,
+              createdAt: set.createdAt,
+              documents: {
+                create: set.documents.map((doc) => ({
+                  id: doc.id,
+                  filename: doc.filename,
+                  s3Path: doc.s3Key,
+                  fileType: doc.fileType,
+                  uploadDate: doc.uploadDate,
+                  status: doc.status,
+                  userId: ownerUserId,
+                })),
+              },
+            },
+          });
+          // Nodes arrive in parent-before-child order; separate levels satisfy self-referencing foreign keys.
+          let pending = [...items];
+          const stored = new Set<string>();
+          while (pending.length) {
+            const level = pending.filter(
+              (item) => !item.parentId || stored.has(item.parentId)
+            );
+            if (!level.length) throw new Error("Invalid checklist hierarchy");
+            await tx.checkList.createMany({
+              data: level.map((item) => ({
+                id: item.id,
+                name: item.name,
+                description: item.description,
+                parentId: item.parentId,
+                checkListSetId: set.id,
+                referencePage: item.referencePage,
+              })),
+            });
+            level.forEach((item) => stored.add(item.id));
+            pending = pending.filter((item) => !stored.has(item.id));
+          }
+        },
+        { timeout: 30000 }
+      );
+    },
     storeCheckListSet,
     deleteCheckListSetById,
     findAllCheckListSets,

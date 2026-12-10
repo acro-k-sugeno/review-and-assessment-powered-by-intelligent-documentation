@@ -3,6 +3,10 @@
  */
 import { FastifyInstance } from "fastify";
 import {
+  createChecklistFromExcelHandler,
+  exportChecklistHandler,
+  importChecklistHandler,
+  getChecklistImportUrlHandler,
   createChecklistItemHandler,
   createChecklistSetHandler,
   deleteChecklistDocumentHandler,
@@ -26,6 +30,46 @@ import {
  * @param fastify Fastifyインスタンス
  */
 export function registerChecklistRoutes(fastify: FastifyInstance): void {
+  fastify.post("/checklist-sets/import", {
+    schema: {
+      body: {
+        type: "object",
+        required: ["name", "filename", "checkListFileKey"],
+        properties: {
+          name: { type: "string", minLength: 1, maxLength: 255 },
+          description: { type: "string" },
+          filename: { type: "string", minLength: 1, maxLength: 255 },
+          checkListFileKey: { type: "string", minLength: 1 },
+        },
+      },
+    },
+    handler: createChecklistFromExcelHandler,
+  });
+  fastify.get("/checklist-sets/:setId/export", {
+    handler: exportChecklistHandler,
+  });
+  fastify.post("/checklist-sets/:setId/import", {
+    schema: {
+      body: {
+        type: "object",
+        required: ["checkListFileKey"],
+        properties: { checkListFileKey: { type: "string", minLength: 1 } },
+      },
+    },
+    handler: importChecklistHandler,
+  });
+  fastify.post("/documents/checklist/import/presigned-url", {
+    schema: {
+      body: {
+        type: "object",
+        required: ["filename"],
+        properties: {
+          filename: { type: "string", minLength: 1, maxLength: 255 },
+        },
+      },
+    },
+    handler: getChecklistImportUrlHandler,
+  });
   // チェックリストセット一覧取得エンドポイント
   fastify.get("/checklist-sets", {
     handler: getAllChecklistSetsHandler,

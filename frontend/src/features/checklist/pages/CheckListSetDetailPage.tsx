@@ -1,4 +1,6 @@
-import { useParams, Link, useNavigate } from "react-router-dom";
+import Modal from "../../../components/Modal";
+import { useChecklistExcelMutations } from "../hooks/useChecklistExcelMutations";
+import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useChecklistSetDetail } from "../hooks/useCheckListSetQueries";
@@ -44,26 +46,76 @@ export function CheckListSetDetailPage() {
   const { t } = useTranslation();
   const { addToast } = useToast();
   const { checklistSet, isLoading, error } = useChecklistSetDetail(id || null);
-  const {
-    deleteChecklistSet,
-    status: deleteStatus,
-    error: deleteError,
-  } = useDeleteChecklistSet();
+  const { deleteChecklistSet } = useDeleteChecklistSet();
   const { duplicateChecklistSet, status: duplicateStatus } =
     useDuplicateChecklistSet();
-  const { detectAmbiguity, status: detectStatus } = useDetectAmbiguity();
+  const { detectAmbiguity } = useDetectAmbiguity();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
   const [isToolConfigModalOpen, setIsToolConfigModalOpen] = useState(false);
-  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(
+    new Set()
+  );
   const [newName, setNewName] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [ambiguityFilter, setAmbiguityFilter] = useState<AmbiguityFilter>(
     AmbiguityFilter.ALL
   );
-  const { refetch: refetchRoot } = useChecklistItems(id || null, undefined, false, ambiguityFilter);
-  const isDetecting = checklistSet?.processingStatus === 'detecting';
+  const { refetch: refetchRoot } = useChecklistItems(
+    id || null,
+    undefined,
+    false,
+    ambiguityFilter
+  );
+  const isDetecting = checklistSet?.processingStatus === "detecting";
   const { bulkAssignToolConfiguration } = useBulkAssignToolConfiguration();
+
+  const { importChecklist, exportChecklist } = useChecklistExcelMutations();
+  const [excelBusy, setExcelBusy] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [excelFile, setExcelFile] = useState<File | null>(null);
+  const handleExcelExport = async () => {
+    if (!id || excelBusy) {
+      return;
+    }
+    setExcelBusy(true);
+    try {
+      const data = await exportChecklist(id);
+      const link = document.createElement("a");
+      link.href = data.url;
+      link.download = data.fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch {
+      addToast(t("checklist.exportError"), "error");
+    } finally {
+      setExcelBusy(false);
+    }
+  };
+  const handleExcelImport = async () => {
+    if (!id || !excelFile || excelBusy) {
+      return;
+    }
+    setExcelBusy(true);
+    try {
+      const result = await importChecklist(id, excelFile);
+      addToast(t("checklist.importSuccess"), "success");
+      setIsImportOpen(false);
+      setExcelFile(null);
+      mutate(getChecklistSetsKey());
+      navigate("/checklist/" + result.setId, { replace: true });
+    } catch (error) {
+      addToast(
+        t("checklist.importError") +
+          ": " +
+          (error instanceof Error ? error.message : String(error)),
+        "error"
+      );
+    } finally {
+      setExcelBusy(false);
+    }
+  };
 
   const { showConfirm, AlertModal } = useAlert();
 
@@ -75,7 +127,9 @@ export function CheckListSetDetailPage() {
   }, [ambiguityFilter, id, refetchRoot]);
 
   const handleDelete = async () => {
-    if (!id) return;
+    if (!id) {
+      return;
+    }
 
     showConfirm(t("checklist.deleteConfirmation", { name: `#${id}` }), {
       title: t("common.confirm"),
@@ -102,7 +156,9 @@ export function CheckListSetDetailPage() {
   };
 
   const handleDuplicateConfirm = async (name: string, description: string) => {
-    if (!id) return;
+    if (!id) {
+      return;
+    }
 
     try {
       await duplicateChecklistSet(id, {
@@ -120,7 +176,9 @@ export function CheckListSetDetailPage() {
   };
 
   const handleDetectAmbiguity = async () => {
-    if (!id || !checklistSet?.isEditable) return;
+    if (!id || !checklistSet?.isEditable) {
+      return;
+    }
 
     try {
       await detectAmbiguity(id);
@@ -144,7 +202,9 @@ export function CheckListSetDetailPage() {
   };
 
   const handleAssignToolConfig = async (configId: string | null) => {
-    if (selectedItemIds.size === 0) return;
+    if (selectedItemIds.size === 0) {
+      return;
+    }
 
     try {
       await bulkAssignToolConfiguration(Array.from(selectedItemIds), configId);
@@ -212,7 +272,22 @@ export function CheckListSetDetailPage() {
               </div>
             )}
         </div>
-        <div className="flex space-x-3">
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            onClick={handleExcelExport}
+            disabled={excelBusy || !checklistSet}>
+            {t("checklist.export")}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setExcelFile(null);
+              setIsImportOpen(true);
+            }}
+            disabled={excelBusy || !checklistSet}>
+            {t("checklist.import")}
+          </Button>
           {/* 複製ボタン - 常に表示（編集不可でも複製は可能） */}
           <Button
             variant="secondary"
@@ -318,8 +393,8 @@ export function CheckListSetDetailPage() {
                 </div>
               )}
             </div>
-            <CheckListItemTree 
-              setId={id} 
+            <CheckListItemTree
+              setId={id}
               ambiguityFilter={ambiguityFilter}
               selectedIds={selectedItemIds}
               onToggleSelect={handleToggleSelect}
@@ -378,6 +453,45 @@ export function CheckListSetDetailPage() {
           onAssign={handleAssignToolConfig}
         />
       )}
+      <Modal
+        isOpen={isImportOpen}
+        onClose={() => {
+          if (!excelBusy) {
+            setIsImportOpen(false);
+          }
+        }}
+        title={t("checklist.import")}
+        dismissible={!excelBusy}>
+        <p className="mb-4">{t("checklist.importDescription")}</p>
+        <label className="block">
+          {t("checklist.selectExcelFile")}
+          <input
+            type="file"
+            accept=".xlsx"
+            disabled={excelBusy}
+            onChange={(event) => setExcelFile(event.target.files?.[0] ?? null)}
+            className="mt-2 block w-full"
+          />
+        </label>
+        <div className="mt-4 flex justify-end gap-3">
+          <Button
+            variant="secondary"
+            onClick={() => setIsImportOpen(false)}
+            disabled={excelBusy}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={handleExcelImport}
+            disabled={
+              excelBusy ||
+              !excelFile ||
+              !excelFile.name.toLowerCase().endsWith(".xlsx")
+            }>
+            {excelBusy ? t("checklist.importing") : t("checklist.import")}
+          </Button>
+        </div>
+      </Modal>
       <AlertModal />
     </div>
   );

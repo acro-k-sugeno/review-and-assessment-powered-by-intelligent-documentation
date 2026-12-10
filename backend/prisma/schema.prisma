@@ -64,6 +64,7 @@ model ToolConfiguration {
 }
 
 model CheckList {
+  referencePage            Int?               @map("reference_page")
   id                       String             @id @map("check_id") @db.VarChar(26)
   name                     String             @db.VarChar(255)
   description              String?            @db.Text

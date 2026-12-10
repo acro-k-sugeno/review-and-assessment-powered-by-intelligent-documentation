@@ -1,3 +1,4 @@
+import { useChecklistExcelMutations } from "../hooks/useChecklistExcelMutations";
 /**
  * チェックリスト作成ページ
  */
@@ -17,7 +18,10 @@ import { useToast } from "../../../contexts/ToastContext";
 import { usePromptTemplates } from "../../prompt-template/hooks/usePromptTemplateQueries";
 import { PromptTemplateSelector } from "../../prompt-template/components/PromptTemplateSelector";
 import { PromptTemplateType } from "../../prompt-template/types";
-import { validateFileSize, formatFileSize } from "../../../utils/fileValidation";
+import {
+  validateFileSize,
+  formatFileSize,
+} from "../../../utils/fileValidation";
 import { MAX_FILE_SIZE } from "../../../constants/index";
 
 /**
@@ -50,7 +54,11 @@ export function CreateChecklistPage() {
     status,
     error: createError,
   } = useCreateChecklistSet();
-  const isCreating = status === "loading";
+  const { createChecklistFromExcel } = useChecklistExcelMutations();
+  const [isExcelCreating, setIsExcelCreating] = useState(false);
+  const isExcel =
+    selectedFiles[0]?.name.toLowerCase().endsWith(".xlsx") ?? false;
+  const isCreating = status === "loading" || isExcelCreating;
   const {
     uploadDocument,
     uploadedDocuments,
@@ -85,11 +93,13 @@ export function CreateChecklistPage() {
   // ファイル変更ハンドラ
   const handleFilesChange = async (newFiles: File[]) => {
     // ファイルサイズ検証
-    const oversizedFiles = newFiles.filter(file => !validateFileSize(file, MAX_FILE_SIZE));
+    const oversizedFiles = newFiles.filter(
+      (file) => !validateFileSize(file, MAX_FILE_SIZE)
+    );
     if (oversizedFiles.length > 0) {
-      const oversizedFileNames = oversizedFiles.map(file => 
-        `${file.name} (${formatFileSize(file.size)})`
-      ).join(', ');
+      const oversizedFileNames = oversizedFiles
+        .map((file) => `${file.name} (${formatFileSize(file.size)})`)
+        .join(", ");
       setErrors((prev) => ({
         ...prev,
         files: `${t("review.fileSizeError")}: ${oversizedFileNames}`,
@@ -98,6 +108,10 @@ export function CreateChecklistPage() {
     }
 
     setSelectedFiles(newFiles);
+    if (newFiles[0]?.name.toLowerCase().endsWith(".xlsx")) {
+      setErrors((prev) => ({ ...prev, files: "" }));
+      return;
+    }
 
     // 新しく追加されたファイルのみをアップロード
     const existingFilenames =
@@ -106,7 +120,9 @@ export function CreateChecklistPage() {
       (file) => !existingFilenames.includes(file.name)
     );
 
-    if (filesToUpload.length === 0) return;
+    if (filesToUpload.length === 0) {
+      return;
+    }
 
     try {
       // 現状、単一ファイルのみサポート
@@ -164,7 +180,7 @@ export function CreateChecklistPage() {
       newErrors.name = t("checklist.nameRequired");
     }
 
-    if (!uploadedDocuments || uploadedDocuments.length === 0) {
+    if (!isExcel && (!uploadedDocuments || uploadedDocuments.length === 0)) {
       newErrors.files = t("checklist.fileRequired");
     }
 
@@ -176,9 +192,22 @@ export function CreateChecklistPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!validate()) return;
+    if (!validate()) {
+      return;
+    }
 
     try {
+      if (isExcel) {
+        setIsExcelCreating(true);
+        const result = await createChecklistFromExcel(
+          formData.name,
+          formData.description,
+          selectedFiles[0]
+        );
+        addToast(t("checklist.createSuccess"), "success");
+        navigate("/checklist/" + result.setId, { replace: true });
+        return;
+      }
       await createChecklistSet({
         name: formData.name,
         description: formData.description,
@@ -196,7 +225,14 @@ export function CreateChecklistPage() {
       navigate("/checklist", { replace: true });
     } catch (error) {
       console.error(t("checklist.createError"), error);
-      addToast(t("checklist.createError"), "error");
+      addToast(
+        t("checklist.createError") +
+          ": " +
+          (error instanceof Error ? error.message : String(error)),
+        "error"
+      );
+    } finally {
+      setIsExcelCreating(false);
     }
   };
 
@@ -259,7 +295,9 @@ export function CreateChecklistPage() {
             uploadedDocuments={uploadedDocuments || []}
             onDeleteFile={handleFileRemove}
             acceptedFileTypes={{
-              'application/pdf': ['.pdf']
+              "application/pdf": [".pdf"],
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+                [".xlsx"],
             }}
           />
 
@@ -290,8 +328,8 @@ export function CreateChecklistPage() {
               disabled={
                 isCreating ||
                 isUploading ||
-                !uploadedDocuments ||
-                uploadedDocuments.length === 0
+                (!isExcel &&
+                  (!uploadedDocuments || uploadedDocuments.length === 0))
               }>
               {(isCreating || isUploading) && (
                 <div className="-ml-1 mr-2 h-4 w-4 animate-spin text-white">

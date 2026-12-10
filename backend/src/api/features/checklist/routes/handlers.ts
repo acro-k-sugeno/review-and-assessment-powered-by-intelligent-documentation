@@ -1,3 +1,9 @@
+import {
+  createCheckListFromExcel,
+  exportChecklistDownload,
+  importCheckList,
+  getChecklistImportUrl,
+} from "../usecase/checklist-io";
 import { FastifyReply, FastifyRequest } from "fastify";
 import {
   createChecklistSet,
@@ -465,5 +471,66 @@ export const updateChecklistItemModelHandler = async (
   reply.code(200).send({
     success: true,
     data: {},
+  });
+};
+
+export const exportChecklistHandler = async (
+  request: FastifyRequest<{ Params: { setId: string } }>,
+  reply: FastifyReply
+): Promise<void> => {
+  reply.send({
+    success: true,
+    data: await exportChecklistDownload({
+      setId: request.params.setId,
+      user: request.user!,
+    }),
+  });
+};
+export const importChecklistHandler = async (
+  request: FastifyRequest<{
+    Params: { setId: string };
+    Body: { checkListFileKey: string };
+  }>,
+  reply: FastifyReply
+): Promise<void> => {
+  reply.send({
+    success: true,
+    data: await importCheckList({
+      setId: request.params.setId,
+      checkListFileKey: request.body.checkListFileKey,
+      user: request.user!,
+    }),
+  });
+};
+export const getChecklistImportUrlHandler = async (
+  request: FastifyRequest<{ Body: { filename: string } }>,
+  reply: FastifyReply
+): Promise<void> => {
+  reply.send({
+    success: true,
+    data: await getChecklistImportUrl({
+      filename: request.body.filename,
+      user: request.user!,
+    }),
+  });
+};
+
+export const createChecklistFromExcelHandler = async (
+  request: FastifyRequest<{
+    Body: {
+      name: string;
+      description?: string;
+      filename: string;
+      checkListFileKey: string;
+    };
+  }>,
+  reply: FastifyReply
+): Promise<void> => {
+  reply.send({
+    success: true,
+    data: await createCheckListFromExcel({
+      ...request.body,
+      user: request.user!,
+    }),
   });
 };

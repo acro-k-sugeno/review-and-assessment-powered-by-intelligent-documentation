@@ -156,6 +156,7 @@ export const duplicateChecklistSet = async (params: {
     id: idMapping.get(item.id)!,
     setId: newCheckListSet.id,
     name: item.name,
+    referencePage: item.referencePage,
     description: item.description || "",
     parentId: item.parentId ? idMapping.get(item.parentId) : undefined,
   }));

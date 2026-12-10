@@ -301,7 +301,9 @@
     "noResults": "No review results",
     "childItemsLoadError": "Failed to load child items.",
     "noChildItemsForFilter": "No child items match the selected filter",
-    "noChildItems": "No child items"
+    "noChildItems": "No child items",
+    "print": "Print",
+    "applicationId": "Application ID"
   },
   "fileUploader": {
     "dropFiles": "Drop files here",

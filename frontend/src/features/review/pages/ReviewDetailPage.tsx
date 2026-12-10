@@ -1,4 +1,6 @@
-import { useParams, useNavigate, Link } from "react-router-dom";
+import Button from "../../../components/Button";
+import { HiPrinter } from "react-icons/hi";
+import { useParams } from "react-router-dom";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ReviewResultTree from "../components/ReviewResultTree";
@@ -15,7 +17,6 @@ import TotalReviewCostSummary from "../components/TotalReviewCostSummary";
 export default function ReviewDetailPage() {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
 
   // Start with showing fail items
   const [filter, setFilter] = useState<FilterType>("fail");
@@ -134,6 +135,13 @@ export default function ReviewDetailPage() {
             </p>
           )}
         </div>
+        <Button
+          to={"/review/" + id + "/print"}
+          target="_blank"
+          rel="noopener noreferrer"
+          icon={<HiPrinter className="h-5 w-5" />}>
+          {t("review.print")}
+        </Button>
       </div>
 
       {/* Error details */}

@@ -1,3 +1,4 @@
+import ReviewDetailPrintPage from "./features/review/pages/ReviewDetailPrintPage";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { SWRConfig } from "swr";
 import Layout from "./components/Layout";
@@ -44,6 +45,14 @@ function App() {
                 v7_relativeSplatPath: true,
               }}>
               <Routes>
+                <Route
+                  path="review/:id/print"
+                  element={
+                    <ProtectedRoute>
+                      <ReviewDetailPrintPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="/"
                   element={<Navigate to="/checklist" replace />}

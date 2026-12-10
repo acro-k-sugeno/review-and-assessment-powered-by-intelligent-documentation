@@ -28,6 +28,7 @@ import ResultCard, { ResultCardVariant } from "../../../components/ResultCard";
 import ExternalSourceItem from "./ExternalSourceItem";
 
 interface ReviewResultItemProps {
+  printMode?: boolean;
   result: ReviewResultDetail;
   hasChildren: boolean;
   isExpanded: boolean;
@@ -50,11 +51,14 @@ export default function ReviewResultItem({
   confidenceThreshold,
   isLoadingChildren,
   documents,
+  printMode = false,
 }: ReviewResultItemProps) {
   const { t } = useTranslation();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [visibleReferencesCount, setVisibleReferencesCount] = useState(5); // 初期表示数
-  const [showDetails, setShowDetails] = useState(false); // いかなる場合も詳細を最初は隠した状態に設定
+  const [visibleReferencesCount, setVisibleReferencesCount] = useState(
+    printMode ? Number.MAX_SAFE_INTEGER : 5
+  ); // 初期表示数
+  const [showDetails, setShowDetails] = useState(printMode); // 印刷時は詳細を初期展開
   const costInfo = useReviewItemCost(result); // コスト情報を直接取得
 
   // Get source references
@@ -188,13 +192,13 @@ export default function ReviewResultItem({
       <ResultCard
         variant={getCardVariant()}
         emphasize={isBelowThreshold}
-      >
+        className={printMode ? "review-print-item" : ""}>
         <div
           id={`result-item-${result.id}`}
           className="grid grid-cols-[auto_1fr_auto] gap-4">
           {/* Expand/collapse button - 1st column */}
           <div className="pt-1">
-            {hasChildren && (
+            {hasChildren && !printMode && (
               <Button
                 onClick={onToggleExpand}
                 variant="text"
@@ -240,7 +244,10 @@ export default function ReviewResultItem({
               </div>
 
               {/* アクションボタンを上段の右側に配置 */}
-              <div className="flex items-center space-x-3">
+              <div
+                className={
+                  printMode ? "hidden" : "flex items-center space-x-3"
+                }>
                 <Button
                   onClick={() => setShowDetails(!showDetails)}
                   outline
@@ -322,8 +329,7 @@ export default function ReviewResultItem({
                         {result.extractedText.map((citation, index) => (
                           <div
                             key={index}
-                            className="rounded border border-light-gray bg-white p-2 text-aws-font-color-gray"
-                          >
+                            className="rounded border border-light-gray bg-white p-2 text-aws-font-color-gray">
                             {citation}
                           </div>
                         ))}
@@ -358,7 +364,14 @@ export default function ReviewResultItem({
                                   reference.pageNumber || index
                                 }`}
                                 className="rounded border border-light-gray p-2">
-                                {doc.fileType === REVIEW_FILE_TYPE.PDF ? (
+                                {printMode ? (
+                                  <p>
+                                    {doc.filename}
+                                    {reference.pageNumber
+                                      ? ` (${t("common.pageNumber", { page: reference.pageNumber })})`
+                                      : ""}
+                                  </p>
+                                ) : doc.fileType === REVIEW_FILE_TYPE.PDF ? (
                                   <DocumentPreview
                                     s3Key={doc.s3Path}
                                     filename={doc.filename}
@@ -414,11 +427,9 @@ export default function ReviewResultItem({
                           {t("review.externalSources", "External Sources")}:
                         </p>
                         <div className="space-y-2">
-                          {result.externalSources.map(
-                            (source, idx: number) => (
-                              <ExternalSourceItem key={idx} source={source} />
-                            )
-                          )}
+                          {result.externalSources.map((source, idx: number) => (
+                            <ExternalSourceItem key={idx} source={source} />
+                          ))}
                         </div>
                       </div>
                     )}

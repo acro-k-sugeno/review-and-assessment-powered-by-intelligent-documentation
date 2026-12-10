@@ -301,7 +301,9 @@
     "noResults": "審査結果がありません",
     "childItemsLoadError": "子項目の読み込みに失敗しました。",
     "noChildItemsForFilter": "選択したフィルタ条件に一致する子項目がありません",
-    "noChildItems": "子項目はありません"
+    "noChildItems": "子項目はありません",
+    "print": "印刷",
+    "applicationId": "申請ID"
   },
   "fileUploader": {
     "dropFiles": "ファイルをドロップしてください",

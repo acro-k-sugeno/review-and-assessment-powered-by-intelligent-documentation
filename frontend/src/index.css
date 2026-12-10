@@ -1,3 +1,26 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  .review-print-content {
+    color: #000;
+    color-scheme: light;
+    font-size: 10pt;
+  }
+  .review-print-content .review-print-item {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  .review-print-content p,
+  .review-print-content li {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .review-print-content button {
+    display: none;
+  }
+}

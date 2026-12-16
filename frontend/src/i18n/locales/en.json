@@ -97,6 +97,7 @@
     "backToHome": "Back to Home"
   },
   "checklist": {
+    "filterByName": "Filter by checklist name",
     "title": "Checklist Sets",
     "description": "Manage checklist sets",
     "create": "Create New",
@@ -181,6 +182,7 @@
     "childItemsLoadError": "Failed to load child items."
   },
   "review": {
+    "filterByName": "Filter by title",
     "title": "Review Jobs",
     "description": "Manage review jobs",
     "create": "Create New Job",

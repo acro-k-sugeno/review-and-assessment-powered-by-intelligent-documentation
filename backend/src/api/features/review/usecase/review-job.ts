@@ -65,6 +65,7 @@ export const computeGlobalConcurrency = async (): Promise<{
 export const getAllReviewJobs = async (params: {
   page?: number;
   limit?: number;
+  search?: string;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
   status?: string;
@@ -83,6 +84,7 @@ export const getAllReviewJobs = async (params: {
   const result = await repo.findAllReviewJobs({
     page: params.page,
     limit: params.limit,
+    search: params.search,
     sortBy: params.sortBy,
     sortOrder: params.sortOrder,
     status: params.status,

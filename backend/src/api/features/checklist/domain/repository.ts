@@ -1,3 +1,4 @@
+import { nameFilter } from "../../../common/name-filter";
 import { PrismaClient, getPrismaClient } from "../../../core/db";
 import { NotFoundError } from "../../../core/errors";
 import {
@@ -24,6 +25,7 @@ export interface CheckRepository {
   findAllCheckListSets(params: {
     page?: number;
     limit?: number;
+    search?: string;
     sortBy?: string;
     sortOrder?: "asc" | "desc";
     status?: CHECK_LIST_STATUS;
@@ -201,6 +203,7 @@ export const makePrismaCheckRepository = async (
     params: {
       page?: number;
       limit?: number;
+      search?: string;
       sortBy?: string;
       sortOrder?: "asc" | "desc";
       status?: CHECK_LIST_STATUS;
@@ -262,6 +265,8 @@ export const makePrismaCheckRepository = async (
       console.log(`[Repository] Applying owner filter: ${ownerUserId}`);
     }
 
+    const where = { ...whereCondition, ...nameFilter(params.search) };
+
     // ページネーション用のクエリを並列実行
     type DBCheckListSet = {
       id: string;
@@ -283,7 +288,7 @@ export const makePrismaCheckRepository = async (
 
     const [sets, total] = await Promise.all([
       client.checkListSet.findMany({
-        where: whereCondition,
+        where,
         select: {
           id: true,
           name: true,
@@ -309,7 +314,7 @@ export const makePrismaCheckRepository = async (
         take: limit,
       }),
       client.checkListSet.count({
-        where: whereCondition,
+        where,
       }),
     ]);
 

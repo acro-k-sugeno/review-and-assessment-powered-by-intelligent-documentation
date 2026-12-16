@@ -243,6 +243,7 @@ export const getAllChecklistSets = async (params: {
   status?: CHECK_LIST_STATUS;
   page?: number;
   limit?: number;
+  search?: string;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
   ownerUserId?: string;
@@ -256,6 +257,7 @@ export const getAllChecklistSets = async (params: {
     status: params.status,
     page: params.page,
     limit: params.limit,
+    search: params.search,
     sortBy: params.sortBy,
     sortOrder: params.sortOrder,
     ownerUserId: params.ownerUserId,

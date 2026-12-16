@@ -1,3 +1,4 @@
+import { NameFilter } from "../../../components/NameFilter";
 import { useState, useEffect } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,7 @@ import { useLocalStorage } from "../../../hooks/useLocalStorage";
  * チェックリスト一覧ページ
  */
 export function CheckListPage() {
+  const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
   const location = useLocation();
@@ -39,10 +41,8 @@ export function CheckListPage() {
   const [newDescription, setNewDescription] = useState("");
 
   // オンボーディングモーダル用の状態
-  const [onboardingCompleted, setOnboardingCompleted] = useLocalStorage<boolean>(
-    "onboarding_completed",
-    false
-  );
+  const [onboardingCompleted, setOnboardingCompleted] =
+    useLocalStorage<boolean>("onboarding_completed", false);
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
 
   const {
@@ -54,7 +54,14 @@ export function CheckListPage() {
     isLoading,
     error,
     refetch,
-  } = useChecklistSets(currentPage, itemsPerPage, "id", "desc");
+  } = useChecklistSets(
+    currentPage,
+    itemsPerPage,
+    "id",
+    "desc",
+    undefined,
+    search
+  );
 
   const {
     deleteChecklistSet,
@@ -82,10 +89,23 @@ export function CheckListPage() {
     }
 
     // 通常の表示条件: オンボーディングが完了していない場合かつチェックリストが0件の場合
-    if (!onboardingCompleted && !isLoading && checkListSets?.length === 0) {
+    if (
+      !search &&
+      !error &&
+      !onboardingCompleted &&
+      !isLoading &&
+      checkListSets?.length === 0
+    ) {
       setShowOnboardingModal(true);
     }
-  }, [onboardingCompleted, isLoading, checkListSets, searchParams]);
+  }, [
+    search,
+    error,
+    onboardingCompleted,
+    isLoading,
+    checkListSets,
+    searchParams,
+  ]);
 
   // チェックリストセットの削除処理
   const handleDelete = async (id: string, name: string) => {
@@ -174,6 +194,17 @@ export function CheckListPage() {
         </div>
         <CreateChecklistButton />
       </div>
+
+      <NameFilter
+        label={t("checklist.filterByName")}
+        onFilter={(value) => {
+          if (value === search) {
+            return;
+          }
+          setSearch(value);
+          setCurrentPage(1);
+        }}
+      />
 
       <CheckListSetList
         checkListSets={checkListSets || []}

@@ -26,6 +26,7 @@ describe("getAllReviewJobs", () => {
     const repo = createReviewJobRepositoryMock();
 
     await getAllReviewJobs({
+      search: "申請",
       page: 1,
       limit: 10,
       user: { userId: "user-1", isAdmin: false },
@@ -33,7 +34,7 @@ describe("getAllReviewJobs", () => {
     });
 
     expect(repo.findAllReviewJobs).toHaveBeenCalledWith(
-      expect.objectContaining({ ownerUserId: "user-1" })
+      expect.objectContaining({ search: "申請", ownerUserId: "user-1" })
     );
   });
 

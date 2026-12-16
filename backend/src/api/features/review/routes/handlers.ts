@@ -21,6 +21,7 @@ export const getAllReviewJobsHandler = async (
     Querystring: {
       page?: number;
       limit?: number;
+      search?: string;
       sortBy?: string;
       sortOrder?: "asc" | "desc";
       status?: string;
@@ -47,6 +48,10 @@ export const getAllReviewJobsHandler = async (
   const result = await getAllReviewJobs({
     page: pageNum,
     limit: limitNum,
+    search:
+      typeof request.query.search === "string"
+        ? request.query.search.trim()
+        : undefined,
     sortBy: validSortBy,
     sortOrder,
     status,

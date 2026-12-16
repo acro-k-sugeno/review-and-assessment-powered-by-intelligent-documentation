@@ -1,3 +1,4 @@
+import { NameFilter } from "../../../components/NameFilter";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -34,6 +35,7 @@ export const CreateReviewPage: React.FC = () => {
   const [fileType, setFileType] = useState<REVIEW_FILE_TYPE>(
     REVIEW_FILE_TYPE.PDF
   );
+  const [search, setSearch] = useState("");
   const [checklistPage, setChecklistPage] = useState(1);
   const [checklistLimit] = useState(5);
   const [errors, setErrors] = useState({
@@ -53,7 +55,8 @@ export const CreateReviewPage: React.FC = () => {
     checklistLimit,
     "id",
     "desc",
-    CHECK_LIST_STATUS.COMPLETED
+    CHECK_LIST_STATUS.COMPLETED,
+    search
   );
 
   // 審査ジョブ作成フック
@@ -365,27 +368,41 @@ export const CreateReviewPage: React.FC = () => {
 
             {/* 右側: チェックリスト選択 */}
             <div className="lg:col-span-3">
-              {isLoadingCheckListSets ? (
-                <div className="flex h-full items-center justify-center p-8">
-                  <div className="border-primary h-8 w-8 animate-spin rounded-full border-b-2 border-t-2"></div>
-                </div>
-              ) : checkListSetsError ? (
-                <div className="rounded-md border border-red p-4 text-red">
-                  {t("checklist.loadError")}
-                </div>
-              ) : (
-                <ChecklistSelector
-                  checklists={checkListSets || []}
-                  selectedChecklistId={selectedChecklist?.id || null}
-                  onSelectChecklist={handleChecklistSelect}
-                  currentPage={checklistPage}
-                  totalPages={checklistTotalPages}
-                  totalItems={checklistTotal}
-                  itemsPerPage={checklistLimit}
-                  onPageChange={setChecklistPage}
-                  isLoading={isLoadingCheckListSets}
+              <div className="flex h-full flex-col">
+                <NameFilter
+                  label={t("checklist.filterByName")}
+                  onFilter={(value) => {
+                    if (value === search) {
+                      return;
+                    }
+                    setSearch(value);
+                    setChecklistPage(1);
+                    setSelectedChecklist(null);
+                  }}
                 />
-              )}
+
+                {isLoadingCheckListSets ? (
+                  <div className="flex h-full items-center justify-center p-8">
+                    <div className="border-primary h-8 w-8 animate-spin rounded-full border-b-2 border-t-2"></div>
+                  </div>
+                ) : checkListSetsError ? (
+                  <div className="rounded-md border border-red p-4 text-red">
+                    {t("checklist.loadError")}
+                  </div>
+                ) : (
+                  <ChecklistSelector
+                    checklists={checkListSets || []}
+                    selectedChecklistId={selectedChecklist?.id || null}
+                    onSelectChecklist={handleChecklistSelect}
+                    currentPage={checklistPage}
+                    totalPages={checklistTotalPages}
+                    totalItems={checklistTotal}
+                    itemsPerPage={checklistLimit}
+                    onPageChange={setChecklistPage}
+                    isLoading={isLoadingCheckListSets}
+                  />
+                )}
+              </div>
             </div>
           </div>
 

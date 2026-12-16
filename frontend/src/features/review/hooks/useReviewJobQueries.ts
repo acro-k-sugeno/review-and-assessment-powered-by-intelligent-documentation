@@ -14,7 +14,8 @@ export const getReviewJobsKey = (
   limit = 10,
   sortBy?: string,
   sortOrder?: "asc" | "desc",
-  status?: string
+  status?: string,
+  search?: string
 ) => {
   const params = new URLSearchParams({
     page: page.toString(),
@@ -23,6 +24,9 @@ export const getReviewJobsKey = (
   if (sortBy) params.append("sortBy", sortBy);
   if (sortOrder) params.append("sortOrder", sortOrder);
   if (status) params.append("status", status);
+  if (search) {
+    params.append("search", search);
+  }
   return `/review-jobs?${params.toString()}`;
 };
 
@@ -40,9 +44,10 @@ export function useReviewJobs(
   limit = 10,
   sortBy?: string,
   sortOrder?: "asc" | "desc",
-  status?: string
+  status?: string,
+  search?: string
 ) {
-  const url = getReviewJobsKey(page, limit, sortBy, sortOrder, status);
+  const url = getReviewJobsKey(page, limit, sortBy, sortOrder, status, search);
   const {
     data: result,
     isLoading,

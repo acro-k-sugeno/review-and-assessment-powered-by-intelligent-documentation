@@ -1,3 +1,4 @@
+import { nameFilter } from "../../../common/name-filter";
 import { getPrismaClient, PrismaClient } from "../../../core/db";
 import { NotFoundError } from "../../../core/errors";
 import { PaginatedResponse } from "../../../common/types";
@@ -19,6 +20,7 @@ export interface ReviewJobRepository {
   findAllReviewJobs(params?: {
     page?: number;
     limit?: number;
+    search?: string;
     sortBy?: string;
     sortOrder?: "asc" | "desc";
     status?: string;
@@ -50,6 +52,7 @@ export const makePrismaReviewJobRepository = async (
     params: {
       page?: number;
       limit?: number;
+      search?: string;
       sortBy?: string;
       sortOrder?: "asc" | "desc";
       status?: string;
@@ -74,10 +77,12 @@ export const makePrismaReviewJobRepository = async (
       whereCondition.userId = params.ownerUserId;
     }
 
+    const where = { ...whereCondition, ...nameFilter(params.search) };
+
     // ページネーション用のクエリを並列実行
     const [jobs, total] = await Promise.all([
       client.reviewJob.findMany({
-        where: whereCondition,
+        where,
         orderBy: { [sortBy]: sortOrder },
         skip: (page - 1) * limit,
         take: limit,
@@ -109,7 +114,7 @@ export const makePrismaReviewJobRepository = async (
         },
       }),
       client.reviewJob.count({
-        where: whereCondition,
+        where,
       }),
     ]);
 

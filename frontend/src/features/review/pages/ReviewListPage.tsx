@@ -1,3 +1,4 @@
+import { NameFilter } from "../../../components/NameFilter";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -12,6 +13,7 @@ export const ReviewListPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
+  const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
 
@@ -24,7 +26,7 @@ export const ReviewListPage: React.FC = () => {
     refetch: revalidate,
     isLoading,
     error,
-  } = useReviewJobs(currentPage, itemsPerPage, "id", "desc");
+  } = useReviewJobs(currentPage, itemsPerPage, "id", "desc", undefined, search);
 
   // 画面表示時またはlocationが変わった時にデータを再取得
   useEffect(() => {
@@ -58,6 +60,17 @@ export const ReviewListPage: React.FC = () => {
           {t("review.create")}
         </Button>
       </div>
+
+      <NameFilter
+        label={t("review.filterByName")}
+        onFilter={(value) => {
+          if (value === search) {
+            return;
+          }
+          setSearch(value);
+          setCurrentPage(1);
+        }}
+      />
 
       {error ? (
         <ErrorAlert

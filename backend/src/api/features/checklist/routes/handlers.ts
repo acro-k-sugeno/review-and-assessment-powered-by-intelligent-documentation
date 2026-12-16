@@ -131,6 +131,7 @@ export const getAllChecklistSetsHandler = async (
       status?: CHECK_LIST_STATUS;
       page?: number;
       limit?: number;
+      search?: string;
       sortBy?: string;
       sortOrder?: "asc" | "desc";
     };
@@ -160,6 +161,10 @@ export const getAllChecklistSetsHandler = async (
     status,
     page: pageNum,
     limit: limitNum,
+    search:
+      typeof request.query.search === "string"
+        ? request.query.search.trim()
+        : undefined,
     sortBy: validSortBy,
     sortOrder,
     ownerUserId,

@@ -97,6 +97,7 @@
     "backToHome": "ホームに戻る"
   },
   "checklist": {
+    "filterByName": "チェックリスト名で絞り込み",
     "title": "チェックリストセット一覧",
     "description": "チェックリストセットを管理します",
     "create": "新規作成",
@@ -181,6 +182,7 @@
     "childItemsLoadError": "子項目の読み込みに失敗しました。"
   },
   "review": {
+    "filterByName": "タイトルで絞り込み",
     "title": "審査ジョブ一覧",
     "description": "審査ジョブを管理します",
     "create": "新規ジョブ作成",
